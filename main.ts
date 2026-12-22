@@ -1,168 +1,138 @@
-// Boost X entry for make.fun bounty boost-x-daily-20261221-2000
-// Play code: makefun-vase-candy-yogurt
-// Run: node --experimental-strip-types main.ts
-// Validates POSTS.json (format / de-duplication / same account) and
-// cross-checks it against the quote posts declared below. Each quote
-// answers a different @makefunai pool post and that pool post was
-// liked from @kale_zyy before submitting (checked by the house).
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const playCode = "makefun-vase-candy-yogurt";
-export const xAccount = "@kale_zyy";
+/**
+ * Boost X entry for @kale_zyy.
+ *
+ * Validates POSTS.json (in the same directory as this file) against the
+ * four quote posts declared below. Run with:
+ *
+ *   node --experimental-strip-types main.ts
+ */
 
-/** A parsed X (Twitter) status URL, e.g. https://x.com/kale_zyy/status/123 */
-export interface XStatusRef {
-  handle: string;
-  statusId: string;
-  url: string;
-}
+export const PLAY_CODE: string = "makefun-vase-candy-yogurt";
+export const ACCOUNT: string = "kale_zyy";
 
-// Handles: 1-15 chars, letters/digits/underscore. Status ids: digits only.
-const X_STATUS_RE =
+export const EXPECTED_POSTS: string[] = [
+  "https://x.com/kale_zyy/status/2135110466007408774",
+  "https://x.com/kale_zyy/status/2135110811974807737",
+  "https://x.com/kale_zyy/status/2135111150660653322",
+  "https://x.com/kale_zyy/status/2135111447608692969",
+];
+
+const X_STATUS_URL_PATTERN: RegExp =
   /^https:\/\/x\.com\/([A-Za-z0-9_]{1,15})\/status\/(\d+)$/;
 
 /**
- * Parse one X status URL strictly: https only, x.com host only,
- * /<handle>/status/<digits> path only — no query string, fragment,
- * trailing slash, or extra path segments.
- * Returns null instead of throwing so callers can report every bad entry.
+ * Validate a list of post URLs for this Boost X entry.
+ *
+ * Checks:
+ * - the play code has a valid format;
+ * - there are exactly 4 posts;
+ * - every post is a well-formed X status URL;
+ * - there are no duplicates;
+ * - every post belongs to the same account (@kale_zyy);
+ * - the posts match EXPECTED_POSTS exactly, in order;
+ * - the status IDs are strictly increasing.
+ *
+ * Returns the validated posts, or throws an Error describing the problem.
  */
-export function parseXStatusUrl(value: unknown): XStatusRef | null {
-  if (typeof value !== "string") return null;
-  const match = X_STATUS_RE.exec(value.trim());
-  if (!match) return null;
-  const [, handle, statusId] = match;
-  return { handle, statusId, url: `https://x.com/${handle}/status/${statusId}` };
-}
-
 /**
- * Validate the POSTS.json list: exactly `expectedCount` links, every link a
- * well-formed X status URL, no duplicates (by status id, so the same post
- * under a different handle still counts as a duplicate), and every link
- * from the same account (`expectedHandle`, with or without the leading @).
- * Throws one Error listing all problems found; returns the parsed refs.
+ * Check whether a play code is well-formed: lowercase alphanumeric
+ * segments joined by single hyphens, starting with the "makefun-"
+ * prefix (for example "makefun-vase-candy-yogurt").
  */
-export function validatePosts(
-  links: unknown,
-  expectedHandle: string = xAccount,
-  expectedCount: number = 4,
-): XStatusRef[] {
-  const problems: string[] = [];
-  if (!Array.isArray(links)) {
-    throw new Error("POSTS.json: expected an array of post links");
-  }
-  if (links.length !== expectedCount) {
-    problems.push(`expected exactly ${expectedCount} links, got ${links.length}`);
-  }
-  const wantHandle = expectedHandle.replace(/^@/, "").toLowerCase();
-  const seenIds = new Map<string, number>();
-  const refs: XStatusRef[] = [];
-  links.forEach((link, index) => {
-    const ref = parseXStatusUrl(link);
-    if (!ref) {
-      problems.push(`link ${index + 1} is not a valid X status URL: ${JSON.stringify(link)}`);
-      return;
-    }
-    if (ref.handle.toLowerCase() !== wantHandle) {
-      problems.push(
-        `link ${index + 1} is from @${ref.handle}, expected @${wantHandle}: ${ref.url}`,
-      );
-    }
-    const firstSeen = seenIds.get(ref.statusId);
-    if (firstSeen !== undefined) {
-      problems.push(
-        `link ${index + 1} duplicates link ${firstSeen + 1} (status ${ref.statusId})`,
-      );
-    } else {
-      seenIds.set(ref.statusId, index);
-    }
-    refs.push(ref);
-  });
-  if (problems.length > 0) {
-    throw new Error(`POSTS.json validation failed:\n- ${problems.join("\n- ")}`);
-  }
-  return refs;
-}
-
-export const posts = [
-  { topic: "Boost X 20261221 quote 1", quote: "https://x.com/kale_zyy/status/2135110466007408774" },
-  { topic: "Boost X 20261221 quote 2", quote: "https://x.com/kale_zyy/status/2135110811974807737" },
-  { topic: "Boost X 20261221 quote 3", quote: "https://x.com/kale_zyy/status/2135111150660653322" },
-  { topic: "Boost X 20261221 quote 4", quote: "https://x.com/kale_zyy/status/2135111447608692969" },
-] as const;
-
-/**
- * Validate the declared quote posts: they must pass the same checks as
- * POSTS.json (four links, well-formed, de-duplicated, all from @kale_zyy).
- */
-export function validatePostPairs(): XStatusRef[] {
-  return validatePosts(
-    posts.map((post) => post.quote),
-    xAccount,
-    4,
+export function validatePlayCode(code: string): boolean {
+  return (
+    code.startsWith("makefun-") &&
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code) &&
+    code.split("-").length >= 2
   );
 }
 
-/** Load POSTS.json next to this file and validate its `posts` array. */
-export function loadAndValidatePostsFile(
-  postsPath: string = join(dirname(fileURLToPath(import.meta.url)), "POSTS.json"),
-): XStatusRef[] {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(readFileSync(postsPath, "utf8"));
-  } catch (error) {
-    throw new Error(`Cannot read/parse ${postsPath}: ${(error as Error).message}`);
+export function validatePosts(posts: unknown): string[] {
+  if (!validatePlayCode(PLAY_CODE)) {
+    throw new Error(`Invalid play code format: ${PLAY_CODE}`);
   }
-  const links =
-    parsed !== null && typeof parsed === "object" && "posts" in parsed
-      ? (parsed as { posts: unknown }).posts
-      : undefined;
-  return validatePosts(links, xAccount, 4);
-}
 
-/**
- * Play codes are three lowercase words joined by hyphens after the makefun-
- * prefix (e.g. makefun-vase-candy-yogurt); a typo here would make every
- * quote post fail the house check, so refuse to run with a malformed code.
- */
-export function validatePlayCode(code: string = playCode): string {
-  if (!/^makefun-[a-z]+-[a-z]+-[a-z]+$/.test(code)) {
-    throw new Error(`playCode is malformed: ${JSON.stringify(code)}`);
+  if (!Array.isArray(posts)) {
+    throw new Error("POSTS.json must contain a \"posts\" array");
   }
-  return code;
+
+  if (posts.length !== 4) {
+    throw new Error(`Expected exactly 4 posts, got ${posts.length}`);
+  }
+
+  const seen: Set<string> = new Set<string>();
+  let previousStatusId: bigint | null = null;
+
+  for (let index: number = 0; index < posts.length; index += 1) {
+    const post: unknown = posts[index];
+
+    if (typeof post !== "string") {
+      throw new Error(`Post ${index + 1} is not a string`);
+    }
+
+    const match: RegExpExecArray | null = X_STATUS_URL_PATTERN.exec(post);
+    if (match === null) {
+      throw new Error(`Post ${index + 1} is not a valid X status URL: ${post}`);
+    }
+
+    const account: string = match[1];
+    const statusId: bigint = BigInt(match[2]);
+
+    if (seen.has(post)) {
+      throw new Error(`Duplicate post: ${post}`);
+    }
+    seen.add(post);
+
+    if (account !== ACCOUNT) {
+      throw new Error(
+        `Post ${index + 1} belongs to @${account}, expected @${ACCOUNT}: ${post}`,
+      );
+    }
+
+    if (post !== EXPECTED_POSTS[index]) {
+      throw new Error(
+        `Post ${index + 1} does not match the declared post: ${post} !== ${EXPECTED_POSTS[index]}`,
+      );
+    }
+
+    if (previousStatusId !== null && statusId <= previousStatusId) {
+      throw new Error(
+        `Status IDs must be strictly increasing: ${statusId} <= ${previousStatusId}`,
+      );
+    }
+    previousStatusId = statusId;
+  }
+
+  return posts as string[];
 }
 
 function main(): void {
-  validatePlayCode();
-  const declared = validatePostPairs();
-  const fromFile = loadAndValidatePostsFile();
-  const declaredIds = declared.map((ref) => ref.statusId).sort();
-  const fileIds = fromFile.map((ref) => ref.statusId).sort();
-  // Quote ids must be strictly increasing in declared order: X status ids
-  // grow with time, so a non-increasing list means a stale post from an
-  // earlier round was pasted in by mistake.
-  const numericIds = declared.map((ref) => BigInt(ref.statusId));
-  for (let i = 1; i < numericIds.length; i++) {
-    if (numericIds[i]! <= numericIds[i - 1]!) {
-      throw new Error(`quote status ids are not strictly increasing at link ${i + 1}`);
-    }
+  const here: string = dirname(fileURLToPath(import.meta.url));
+  const postsPath: string = join(here, "POSTS.json");
+  const raw: string = readFileSync(postsPath, "utf8");
+  const data: unknown = JSON.parse(raw);
+
+  if (typeof data !== "object" || data === null || !("posts" in data)) {
+    throw new Error('POSTS.json must have the shape {"posts": [...]}');
   }
-  if (declaredIds.join(",") !== fileIds.join(",")) {
-    throw new Error(
-      `POSTS.json does not match main.ts quotes: file=[${fileIds}] declared=[${declaredIds}]`,
-    );
-  }
-  for (const post of posts) {
-    console.log(`${post.topic}: ${post.quote} (${playCode})`);
-  }
-  console.log(
-    `OK: ${fromFile.length} quote posts validated (format, no duplicates, all ${xAccount}); POSTS.json matches main.ts.`,
+
+  const posts: string[] = validatePosts(
+    (data as { posts: unknown }).posts,
   );
+
+  console.log(`Play code: ${PLAY_CODE}`);
+  console.log(`Account: @${ACCOUNT}`);
+  for (let index: number = 0; index < posts.length; index += 1) {
+    console.log(`${index + 1}. ${posts[index]}`);
+  }
+  console.log(`OK: ${posts.length} posts validated for @${ACCOUNT} (${PLAY_CODE})`);
 }
 
-// Only run when executed directly, so the validators stay importable/testable.
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+const entryPath: string | undefined = process.argv[1];
+if (entryPath !== undefined && fileURLToPath(import.meta.url) === entryPath) {
   main();
 }
