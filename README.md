@@ -1,5 +1,7 @@
 # boost-x-20261221-2000-kale
 
+[![boost-x-daily-20261221-2000](https://make.fun/badge/boost-x-daily-20261221-2000.svg)](https://make.fun/bounty/boost-x-daily-20261221-2000) [![rank](https://make.fun/badge/boost-x-daily-20261221-2000/zyy2169969551-hash/boost-x-20261221-2000-kale/rank.svg)](https://make.fun/bounty/boost-x-daily-20261221-2000) [![reward](https://make.fun/badge/boost-x-daily-20261221-2000/zyy2169969551-hash/boost-x-20261221-2000-kale/reward.svg)](https://make.fun/bounty/boost-x-daily-20261221-2000)
+
 Entry for make.fun bounty `boost-x-daily-20261221-2000` (Boost make.fun's newest posts on X).
 
 ## Posts
