@@ -1,3 +1,5 @@
+![Boost X daily](https://make.fun/badge/boost-x-daily-20261221-2000.svg) ![Boost X rank](https://make.fun/badge/boost-x-daily-20261221-2000/zyy2169969551-hash/boost-x-20261221-2000-kale/rank.svg) ![Boost X reward](https://make.fun/badge/boost-x-daily-20261221-2000/zyy2169969551-hash/boost-x-20261221-2000-kale/reward.svg)
+
 # Boost X — @kale_zyy
 
 [![Boost X bounty](https://make.fun/bounty/boost-x-daily-20261221-2000/badge.svg)](https://make.fun/bounty/boost-x-daily-20261221-2000)
